@@ -1,10 +1,11 @@
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class VeloxDB {
 
-    private HashMap<String, String> store;
+    private ConcurrentHashMap<String, String> store;
+
     public VeloxDB() {
-        store = new HashMap<>();
+        store = new ConcurrentHashMap<>();
     }
     public void put(String key, String value) {
         store.put(key, value);
@@ -20,7 +21,6 @@ public class VeloxDB {
             return null;
         }
     }
-
     public void delete(String key) {
         if (store.containsKey(key)) {
             store.remove(key);
@@ -43,7 +43,7 @@ public class VeloxDB {
         VeloxDB db = new VeloxDB();
 
         db.put("user1", "Mahira");
-        db.put("user2", "Deepk");
+        db.put("user2", "Deepak");
 
         db.get("user1");
         db.get("user3");
