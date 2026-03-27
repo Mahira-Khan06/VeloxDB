@@ -4,17 +4,48 @@ public class VeloxDB {
 
     private ConcurrentHashMap<String, String> store;
 
+    private ConcurrentHashMap<String, Long> expiryMap;
+
     public VeloxDB() {
         store = new ConcurrentHashMap<>();
+        expiryMap = new ConcurrentHashMap<>();
     }
 
     public void put(String key, String value) {
         store.put(key, value);
+        expiryMap.remove(key);
+
         System.out.println(Thread.currentThread().getName() +
                 " -> PUT: " + key + " -> " + value);
     }
 
+    public void put(String key, String value, long ttlMillis) {
+        long expiryTime = System.currentTimeMillis() + ttlMillis;
+
+        store.put(key, value);
+        expiryMap.put(key, expiryTime);
+
+        System.out.println(Thread.currentThread().getName() +
+                " -> PUT (TTL): " + key + " -> " + value +
+                " (expires in " + ttlMillis + " ms)");
+    }
+
     public String get(String key) {
+
+        // NEW: expiry check
+        if (expiryMap.containsKey(key)) {
+            long expiryTime = expiryMap.get(key);
+
+            if (System.currentTimeMillis() > expiryTime) {
+                store.remove(key);
+                expiryMap.remove(key);
+
+                System.out.println(Thread.currentThread().getName() +
+                        " -> GET: " + key + " -> EXPIRED");
+                return null;
+            }
+        }
+
         if (store.containsKey(key)) {
             String value = store.get(key);
             System.out.println(Thread.currentThread().getName() +
@@ -30,6 +61,8 @@ public class VeloxDB {
     public void delete(String key) {
         if (store.containsKey(key)) {
             store.remove(key);
+            expiryMap.remove(key); // also remove expiry
+
             System.out.println(Thread.currentThread().getName() +
                     " -> DELETE: " + key + " removed");
         } else {
@@ -38,7 +71,6 @@ public class VeloxDB {
         }
     }
 
-    // Display all key-values
     public void display() {
         System.out.println("\nCurrent Store:");
         for (String key : store.keySet()) {
@@ -60,6 +92,14 @@ public class VeloxDB {
         db.delete("user3");
 
         db.display();
+
+        System.out.println("\n--- TTL Demo ---");
+
+        db.put("session", "abc123", 2000); // expires in 2 sec
+
+        Thread.sleep(3000);
+
+        db.get("session"); // should show EXPIRED
 
         System.out.println("\n--- Starting Concurrent Simulation ---");
 
