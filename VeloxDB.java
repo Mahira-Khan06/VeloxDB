@@ -11,7 +11,7 @@ public class VeloxDB {
         store = new ConcurrentHashMap<>();
         expiryMap = new ConcurrentHashMap<>();
 
-        startCleanupThread(); // NEW
+        startCleanupThread(); 
     }
 
     public void put(String key, String value) {
@@ -142,7 +142,7 @@ public class VeloxDB {
 
         db.get("session"); 
 
-        System.out.println("\n--- Starting Concurrent Simulation ---");
+        System.out.println("\nStarting Concurrent Simulation");
 
         String[] keys = {"user1", "user2", "user3", "user4", "user5"};
 
