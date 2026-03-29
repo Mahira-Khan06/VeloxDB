@@ -1,22 +1,38 @@
-import java.util.Iterator;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-
+    
 public class VeloxDB {
 
     private ConcurrentHashMap<String, String> store;
     private ConcurrentHashMap<String, Long> expiryMap;
 
+    private LinkedHashMap<String, Boolean> lruMap;
+    private int capacity = 5;
+
     public VeloxDB() {
         store = new ConcurrentHashMap<>();
         expiryMap = new ConcurrentHashMap<>();
 
-        startCleanupThread(); 
+        lruMap = new LinkedHashMap<>(capacity, 0.75f, true);
+
+        startCleanupThread();
     }
 
     public void put(String key, String value) {
+
+        if (store.size() >= capacity && !store.containsKey(key)) {
+            String lruKey = lruMap.keySet().iterator().next();
+
+            store.remove(lruKey);
+            expiryMap.remove(lruKey);
+            lruMap.remove(lruKey);
+
+            System.out.println("LRU EVICT -> Removed: " + lruKey);
+        }
+
         store.put(key, value);
         expiryMap.remove(key);
+        lruMap.put(key, true);
 
         System.out.println(Thread.currentThread().getName() +
                 " -> PUT: " + key + " -> " + value);
@@ -25,12 +41,22 @@ public class VeloxDB {
     public void put(String key, String value, long ttlMillis) {
         long expiryTime = System.currentTimeMillis() + ttlMillis;
 
+        if (store.size() >= capacity && !store.containsKey(key)) {
+            String lruKey = lruMap.keySet().iterator().next();
+
+            store.remove(lruKey);
+            expiryMap.remove(lruKey);
+            lruMap.remove(lruKey);
+
+            System.out.println("LRU EVICT -> Removed: " + lruKey);
+        }
+
         store.put(key, value);
         expiryMap.put(key, expiryTime);
+        lruMap.put(key, true);
 
         System.out.println(Thread.currentThread().getName() +
-                " -> PUT (TTL): " + key + " -> " + value +
-                " (expires in " + ttlMillis + " ms)");
+                " -> PUT (TTL): " + key + " -> " + value);
     }
 
     public String get(String key) {
@@ -41,6 +67,7 @@ public class VeloxDB {
             if (System.currentTimeMillis() > expiryTime) {
                 store.remove(key);
                 expiryMap.remove(key);
+                lruMap.remove(key);
 
                 System.out.println(Thread.currentThread().getName() +
                         " -> GET: " + key + " -> EXPIRED");
@@ -49,9 +76,14 @@ public class VeloxDB {
         }
 
         if (store.containsKey(key)) {
+
+            lruMap.get(key);
+
             String value = store.get(key);
+
             System.out.println(Thread.currentThread().getName() +
                     " -> GET: " + key + " -> " + value);
+
             return value;
         } else {
             System.out.println(Thread.currentThread().getName() +
@@ -64,6 +96,7 @@ public class VeloxDB {
         if (store.containsKey(key)) {
             store.remove(key);
             expiryMap.remove(key);
+            lruMap.remove(key);
 
             System.out.println(Thread.currentThread().getName() +
                     " -> DELETE: " + key + " removed");
@@ -80,16 +113,16 @@ public class VeloxDB {
         Iterator<Map.Entry<String, Long>> it = expiryMap.entrySet().iterator();
 
         while (it.hasNext()) {
-
             Map.Entry<String, Long> entry = it.next();
-            String key = entry.getKey();
-            long expiryTime = entry.getValue();
 
-            if (now > expiryTime) {
+            String key = entry.getKey();
+
+            if (now > entry.getValue()) {
                 store.remove(key);
+                lruMap.remove(key);
                 it.remove();
 
-                System.out.println("CLEANUP -> Removed expired key: " + key);
+                System.out.println("CLEANUP -> Removed expired: " + key);
             }
         }
     }
@@ -99,7 +132,7 @@ public class VeloxDB {
         Thread cleaner = new Thread(() -> {
             while (true) {
                 try {
-                    Thread.sleep(2000); 
+                    Thread.sleep(2000);
                     cleanupExpiredKeys();
                 } catch (InterruptedException e) {
                     e.printStackTrace();
@@ -122,6 +155,8 @@ public class VeloxDB {
 
         VeloxDB db = new VeloxDB();
 
+        System.out.println("\n--- Basic Operations ---");
+
         db.put("user1", "Mahira");
         db.put("user2", "Deepak");
 
@@ -133,16 +168,29 @@ public class VeloxDB {
 
         db.display();
 
-        // TTL Demo
-        System.out.println("\nTTL Demo");
+        System.out.println("\n--- TTL Demo ---");
 
         db.put("session", "abc123", 2000);
 
-        Thread.sleep(5000); 
+        Thread.sleep(5000);
 
-        db.get("session"); 
+        db.get("session");
 
-        System.out.println("\nStarting Concurrent Simulation");
+        System.out.println("\n--- LRU Demo ---");
+
+        db.put("A", "1");
+        db.put("B", "2");
+        db.put("C", "3");
+        db.put("D", "4");
+        db.put("E", "5");
+
+        db.get("A");
+
+        db.put("F", "6"); // should evict least used
+
+        db.display();
+
+        System.out.println("\nConcurrent Simulation");
 
         String[] keys = {"user1", "user2", "user3", "user4", "user5"};
 
@@ -181,7 +229,7 @@ public class VeloxDB {
             t.join();
         }
 
-        System.out.println("\n Final State After Threads ");
+        System.out.println("\nFinal State");
         db.display();
     }
 }
