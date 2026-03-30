@@ -27,7 +27,7 @@ public class VeloxDB {
             expiryMap.remove(lruKey);
             lruMap.remove(lruKey);
 
-            System.out.println("LRU EVICT -> Removed: " + lruKey);
+            System.out.println("LRU EVICT - Removed: " + lruKey);
         }
 
         store.put(key, value);
@@ -35,7 +35,7 @@ public class VeloxDB {
         lruMap.put(key, true);
 
         System.out.println(Thread.currentThread().getName() +
-                " -> PUT: " + key + " -> " + value);
+                " - PUT: " + key + " - " + value);
     }
 
     public void put(String key, String value, long ttlMillis) {
@@ -48,7 +48,7 @@ public class VeloxDB {
             expiryMap.remove(lruKey);
             lruMap.remove(lruKey);
 
-            System.out.println("LRU EVICT -> Removed: " + lruKey);
+            System.out.println("LRU EVICT - Removed: " + lruKey);
         }
 
         store.put(key, value);
@@ -56,7 +56,7 @@ public class VeloxDB {
         lruMap.put(key, true);
 
         System.out.println(Thread.currentThread().getName() +
-                " -> PUT (TTL): " + key + " -> " + value);
+                " -> PUT (TTL): " + key + " - " + value);
     }
 
     public String get(String key) {
@@ -70,7 +70,7 @@ public class VeloxDB {
                 lruMap.remove(key);
 
                 System.out.println(Thread.currentThread().getName() +
-                        " -> GET: " + key + " -> EXPIRED");
+                        " -> GET: " + key + " - EXPIRED");
                 return null;
             }
         }
