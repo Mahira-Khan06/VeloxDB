@@ -62,10 +62,12 @@ It also:
 javac VeloxDB.java
 
 ```
-2. Run
-java VeloxDB
 
+### 2. Run
+```bash
+java VeloxDB
 ```
+
 
 🎯 Why this project?
 
@@ -78,7 +80,7 @@ Time-based logic (TTL)
 Real-world caching concepts
 
 
-``` 
+```
 #VeloxDB is a mini Redis-like system designed for learning system design and backend concepts in a simple way.
 
 It is not production-ready, but it demonstrates how real systems work internally.
