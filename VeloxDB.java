@@ -1,6 +1,7 @@
+import java.io.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-    
+
 public class VeloxDB {
 
     private ConcurrentHashMap<String, String> store;
@@ -9,12 +10,14 @@ public class VeloxDB {
     private LinkedHashMap<String, Boolean> lruMap;
     private int capacity = 5;
 
+    private static final String FILE_NAME = "veloxdb.txt";
+
     public VeloxDB() {
         store = new ConcurrentHashMap<>();
         expiryMap = new ConcurrentHashMap<>();
-
         lruMap = new LinkedHashMap<>(capacity, 0.75f, true);
 
+        loadFromFile(); // NEW
         startCleanupThread();
     }
 
@@ -33,6 +36,8 @@ public class VeloxDB {
         store.put(key, value);
         expiryMap.remove(key);
         lruMap.put(key, true);
+
+        saveToFile(); // NEW
 
         System.out.println(Thread.currentThread().getName() +
                 " -> PUT: " + key + " -> " + value);
@@ -55,6 +60,8 @@ public class VeloxDB {
         expiryMap.put(key, expiryTime);
         lruMap.put(key, true);
 
+        saveToFile(); // NEW
+
         System.out.println(Thread.currentThread().getName() +
                 " -> PUT (TTL): " + key + " -> " + value);
     }
@@ -76,18 +83,17 @@ public class VeloxDB {
         }
 
         if (store.containsKey(key)) {
-
             lruMap.get(key);
 
             String value = store.get(key);
 
             System.out.println(Thread.currentThread().getName() +
-                    " -> GET: " + key + " -> " + value);
+                    " - GET: " + key + " - " + value);
 
             return value;
         } else {
             System.out.println(Thread.currentThread().getName() +
-                    " -> GET: " + key + " -> NOT FOUND");
+                    " - GET: " + key + " - NOT FOUND");
             return null;
         }
     }
@@ -97,6 +103,8 @@ public class VeloxDB {
             store.remove(key);
             expiryMap.remove(key);
             lruMap.remove(key);
+
+            saveToFile(); // NEW
 
             System.out.println(Thread.currentThread().getName() +
                     " -> DELETE: " + key + " removed");
@@ -114,7 +122,6 @@ public class VeloxDB {
 
         while (it.hasNext()) {
             Map.Entry<String, Long> entry = it.next();
-
             String key = entry.getKey();
 
             if (now > entry.getValue()) {
@@ -122,7 +129,7 @@ public class VeloxDB {
                 lruMap.remove(key);
                 it.remove();
 
-                System.out.println("CLEANUP -> Removed expired: " + key);
+                System.out.println("CLEANUP - Removed expired: " + key);
             }
         }
     }
@@ -144,10 +151,43 @@ public class VeloxDB {
         cleaner.start();
     }
 
+    private void saveToFile() {
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(FILE_NAME))) {
+            for (String key : store.keySet()) {
+                writer.write(key + ":" + store.get(key));
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void loadFromFile() {
+        File file = new File(FILE_NAME);
+        if (!file.exists()) return;
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(FILE_NAME))) {
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                String[] parts = line.split(":");
+                if (parts.length == 2) {
+                    store.put(parts[0], parts[1]);
+                    lruMap.put(parts[0], true);
+                }
+            }
+
+            System.out.println("Loaded data from file.");
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
     public void display() {
         System.out.println("\nCurrent Store:");
         for (String key : store.keySet()) {
-            System.out.println(key + " -> " + store.get(key));
+            System.out.println(key + " - " + store.get(key));
         }
     }
 
@@ -155,81 +195,19 @@ public class VeloxDB {
 
         VeloxDB db = new VeloxDB();
 
-        System.out.println("\n--- Basic Operations ---");
+        System.out.println("\nDemo");
 
         db.put("user1", "Mahira");
         db.put("user2", "Deepak");
 
         db.get("user1");
-        db.get("user3");
-
-        db.delete("user2");
-        db.delete("user3");
-
-        db.display();
-
-        System.out.println("\n--- TTL Demo ---");
 
         db.put("session", "abc123", 2000);
 
-        Thread.sleep(5000);
+        Thread.sleep(3000);
 
         db.get("session");
 
-        System.out.println("\n--- LRU Demo ---");
-
-        db.put("A", "1");
-        db.put("B", "2");
-        db.put("C", "3");
-        db.put("D", "4");
-        db.put("E", "5");
-
-        db.get("A");
-
-        db.put("F", "6"); // should evict least used
-
-        db.display();
-
-        System.out.println("\nConcurrent Simulation");
-
-        String[] keys = {"user1", "user2", "user3", "user4", "user5"};
-
-        Thread[] threads = new Thread[5];
-
-        for (int i = 0; i < threads.length; i++) {
-
-            threads[i] = new Thread(() -> {
-
-                for (int j = 0; j < 10; j++) {
-
-                    String key = keys[(int)(Math.random() * keys.length)];
-                    int operation = (int)(Math.random() * 3);
-
-                    if (operation == 0) {
-                        db.put(key, "value" + j);
-                    } else if (operation == 1) {
-                        db.get(key);
-                    } else {
-                        db.delete(key);
-                    }
-
-                    try {
-                        Thread.sleep(100);
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-                }
-
-            });
-
-            threads[i].start();
-        }
-
-        for (Thread t : threads) {
-            t.join();
-        }
-
-        System.out.println("\nFinal State");
         db.display();
     }
 }
