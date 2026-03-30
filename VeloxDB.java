@@ -17,7 +17,7 @@ public class VeloxDB {
         expiryMap = new ConcurrentHashMap<>();
         lruMap = new LinkedHashMap<>(capacity, 0.75f, true);
 
-        loadFromFile(); // NEW
+        loadFromFile();
         startCleanupThread();
     }
 
@@ -37,7 +37,7 @@ public class VeloxDB {
         expiryMap.remove(key);
         lruMap.put(key, true);
 
-        saveToFile(); // NEW
+        saveToFile();
 
         System.out.println(Thread.currentThread().getName() +
                 " -> PUT: " + key + " -> " + value);
@@ -53,7 +53,7 @@ public class VeloxDB {
             expiryMap.remove(lruKey);
             lruMap.remove(lruKey);
 
-            System.out.println("LRU EVICT -> Removed: " + lruKey);
+            System.out.println("LRU EVICT - Removed: " + lruKey);
         }
 
         store.put(key, value);
@@ -77,7 +77,7 @@ public class VeloxDB {
                 lruMap.remove(key);
 
                 System.out.println(Thread.currentThread().getName() +
-                        " -> GET: " + key + " -> EXPIRED");
+                        " - GET: " + key + " - EXPIRED");
                 return null;
             }
         }
@@ -104,7 +104,7 @@ public class VeloxDB {
             expiryMap.remove(key);
             lruMap.remove(key);
 
-            saveToFile(); // NEW
+            saveToFile();
 
             System.out.println(Thread.currentThread().getName() +
                     " -> DELETE: " + key + " removed");
