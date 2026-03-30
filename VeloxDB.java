@@ -60,7 +60,7 @@ public class VeloxDB {
         expiryMap.put(key, expiryTime);
         lruMap.put(key, true);
 
-        saveToFile(); // NEW
+        saveToFile();
 
         System.out.println(Thread.currentThread().getName() +
                 " -> PUT (TTL): " + key + " -> " + value);
@@ -191,6 +191,10 @@ public class VeloxDB {
         }
     }
 
+    public int size() {
+        return store.size();
+    }
+
     public static void main(String[] args) throws InterruptedException {
 
         VeloxDB db = new VeloxDB();
@@ -207,6 +211,8 @@ public class VeloxDB {
         Thread.sleep(3000);
 
         db.get("session");
+
+        System.out.println("Size: " + db.size());
 
         db.display();
     }
