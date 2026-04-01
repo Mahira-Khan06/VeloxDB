@@ -30,7 +30,7 @@ public class VeloxDB {
             expiryMap.remove(lruKey);
             lruMap.remove(lruKey);
 
-            System.out.println("LRU EVICT -> Removed: " + lruKey);
+            System.out.println("LRU EVICT - Removed: " + lruKey);
         }
 
         store.put(key, value);
