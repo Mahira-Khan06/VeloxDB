@@ -203,7 +203,6 @@ public class VeloxDB {
         return store.keySet();
     }
 
-    // -------- FINAL SMALL FEATURE --------
     public void clear() {
         store.clear();
         expiryMap.clear();
@@ -233,6 +232,11 @@ public class VeloxDB {
         System.out.println("Size: " + db.size());
         System.out.println("Contains user1: " + db.containsKey("user1"));
         System.out.println("Keys: " + db.getAllKeys());
+
+        db.display();
+
+        System.out.println("\nClearing DB...");
+        db.clear();
 
         db.display();
     }
