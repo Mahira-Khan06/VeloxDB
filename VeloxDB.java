@@ -195,6 +195,14 @@ public class VeloxDB {
         return store.size();
     }
 
+    public boolean containsKey(String key) {
+        return store.containsKey(key);
+    }
+
+    public Set<String> getAllKeys() {
+        return store.keySet();
+    }
+
     public static void main(String[] args) throws InterruptedException {
 
         VeloxDB db = new VeloxDB();
@@ -213,6 +221,8 @@ public class VeloxDB {
         db.get("session");
 
         System.out.println("Size: " + db.size());
+        System.out.println("Contains user1: " + db.containsKey("user1"));
+        System.out.println("Keys: " + db.getAllKeys());
 
         db.display();
     }
