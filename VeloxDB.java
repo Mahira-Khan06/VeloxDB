@@ -199,9 +199,18 @@ public class VeloxDB {
         return store.containsKey(key);
     }
 
-    // -------- NEW FEATURE --------
     public Set<String> getAllKeys() {
         return store.keySet();
+    }
+
+    // -------- FINAL SMALL FEATURE --------
+    public void clear() {
+        store.clear();
+        expiryMap.clear();
+        lruMap.clear();
+        saveToFile();
+
+        System.out.println("STORE CLEARED");
     }
 
     public static void main(String[] args) throws InterruptedException {
