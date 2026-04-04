@@ -199,6 +199,7 @@ public class VeloxDB {
         return store.containsKey(key);
     }
 
+    // -------- NEW FEATURE --------
     public Set<String> getAllKeys() {
         return store.keySet();
     }
